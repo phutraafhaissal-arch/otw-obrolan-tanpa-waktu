@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>OTW — Obrolan Tanpa Waktu</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏃</text></svg>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    :root {
+      --bg-outer: #f4f5fa;
+      --bg-card: #ffffff;
+      --bg-subtle: #f8fafc;
+      --border-main: #e2e8f0;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --header-grad: linear-gradient(180deg, #f3f1ff 0%, #ffffff 100%);
+      --nav-idle: #f1f3f9;
+      --bubble-other: #f1f3f9;
+    }
+
+    html.dark {
+      --bg-outer: #131424;
+      --bg-card: #1b1d33;
+      --bg-subtle: #151628;
+      --border-main: rgba(139, 145, 214, 0.16);
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --header-grad: linear-gradient(180deg, #211d42 0%, #18192e 100%);
+      --nav-idle: rgba(255, 255, 255, 0.06);
+      --bubble-other: #252842;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #94a3b866; border-radius: 9999px; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background-color: var(--bg-outer);
+      color: var(--text-main);
+    }
+
+    .app-shell { background-color: var(--bg-outer); border-color: var(--border-main); }
+    .header-theme { background: var(--header-grad); border-color: var(--border-main); }
+    .theme-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-main);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .theme-input {
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-main);
+      color: var(--text-main);
+    }
+    .theme-input:focus {
+      background-color: var(--bg-card);
+      border-color: #6366f1;
+    }
+    .nav-active-box {
+      background: linear-gradient(135deg, #635bff 0%, #4f46e5 100%);
+      box-shadow: 0 4px 14px rgba(99, 91, 255, 0.35);
+    }
+    .nav-idle-box {
+      background: var(--nav-idle);
+      border: 1px solid var(--border-main);
+    }
+    .bubble-other {
+      background-color: var(--bubble-other);
+      border: 1px solid var(--border-main);
+      color: var(--text-main);
+    }
+  </style>
+</head>
+<body class="font-sans antialiased h-[100dvh] w-full flex flex-col overflow-hidden select-none sm:select-auto transition-colors duration-200">
+
+  <!-- MODAL LOGIN CEPAT (ONBOARDING) -->
+  <div id="loginModal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="theme-card rounded-3xl max-w-md w-full p-6 shadow-xl">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+          <div class="absolute right-0.5 top-0.5 w-8 h-7 rounded-xl bg-purple-400/35 rotate-[10deg]"></div>
+          <div class="relative w-9 h-8 rounded-2xl rounded-bl-sm bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-700 flex items-center justify-center gap-1 shadow-md shadow-indigo-500/35">
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
+          </div>
+        </div>
+        <div>
+          <h1 class="text-xl font-extrabold tracking-tight">OTW 🏃‍➡️</h1>
+          <p class="text-xs text-[var(--text-muted)]">Obrolan Tanpa Waktu</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4 mt-5">
+        <div>
+          <label class="block text-xs font-semibold text-[var(--text-muted)] mb-1.5">Nama Panggilan / NIM</label>
+          <input type="text" id="usernameInput" required maxlength="25" placeholder="Contoh: Vakrin (TI-04)"
+            class="theme-input w-full rounded-xl px-4 py-2.5 text-sm focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[var(--text-muted)] mb-2">Pilih Warna Avatar</label>
+          <div class="flex gap-3" id="colorPicker">
+            <button type="button" data-color="bg-indigo-600" class="color-btn w-8 h-8 rounded-full bg-indigo-600 ring-2 ring-offset-2 ring-indigo-600"></button>
+            <button type="button" data-color="bg-purple-600" class="color-btn w-8 h-8 rounded-full bg-purple-600"></button>
+            <button type="button" data-color="bg-emerald-600" class="color-btn w-8 h-8 rounded-full bg-emerald-600"></button>
+            <button type="button" data-color="bg-rose-600" class="color-btn w-8 h-8 rounded-full bg-rose-600"></button>
+            <button type="button" data-color="bg-cyan-600" class="color-btn w-8 h-8 rounded-full bg-cyan-600"></button>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full nav-active-box hover:opacity-95 text-white font-semibold py-2.5 rounded-xl transition">
+          Masuk ke Kelas
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL LIGHTBOX PERBESAR FOTO -->
+  <div id="imageLightbox" onclick="closeLightbox()" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <button onclick="closeLightbox()" class="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/15 text-white flex items-center justify-center hover:bg-white/25">
+      <i data-lucide="x" class="w-5 h-5"></i>
+    </button>
+    <img id="lightboxImg" src="" alt="Preview Foto" class="max-w-full max-h-[85dvh] rounded-2xl shadow-2xl object-contain" onclick="event.stopPropagation()" />
+  </div>
+
+  <!-- WRAPPER UTAMA -->
+  <div class="app-shell flex-1 min-h-0 w-full max-w-4xl mx-auto flex flex-col sm:border-x shadow-lg transition-colors duration-200">
+
+    <!-- ==================== HEADER OTW (LOGO BUBBLE 3D + 6 MENU IKON) ==================== -->
+    <header class="header-theme px-3 sm:px-4 pt-3.5 pb-2 border-b shrink-0 transition-colors duration-200">
+      <div class="flex items-center justify-between mb-3.5">
+        <div class="flex items-center gap-3">
+          <!-- Logo Speech Bubble Berlapis + Animasi Typing Dots -->
+          <div class="relative w-11 h-11 flex items-center justify-center shrink-0">
+            <div class="absolute right-0.5 top-0.5 w-8 h-7 rounded-xl bg-purple-400/35 rotate-[10deg]"></div>
+            <div class="relative w-9 h-8 rounded-2xl rounded-bl-sm bg-gradient-to-br from-indigo-500 via-indigo-600 to-purple-700 flex items-center justify-center gap-1 shadow-md shadow-indigo-500/35">
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-bounce" style="animation-delay: 0ms;"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-bounce" style="animation-delay: 150ms;"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-white animate-bounce" style="animation-delay: 300ms;"></span>
+            </div>
+          </div>
+
+          <div>
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">OTW 🏃‍➡️</h1>
+            <p class="text-[11px] text-[var(--text-muted)] font-medium mt-1">Obrolan Tanpa Waktu</p>
+          </div>
+        </div>
+
+        <button onclick="logoutUser()" title="Ganti Nama / Keluar"
+          class="nav-idle-box p-2 rounded-xl hover:text-rose-500 transition">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Baris 6 Menu Navigasi Ikon -->
+      <nav class="grid grid-cols-6 gap-1 text-center">
+        <button onclick="switchMenu('feed')" id="nav-feed" class="flex flex-col items-center group">
+          <div id="icon-feed" class="relative w-10 sm:w-11 h-9 rounded-xl nav-idle-box flex items-center justify-center transition">
+            <i data-lucide="home" class="w-4 h-4"></i>
+          </div>
+          <span id="label-feed" class="text-[10px] sm:text-[11px] mt-1 font-medium text-[var(--text-muted)]">Beranda</span>
+          <span id="bar-feed" class="h-0.5 w-7 rounded-full bg-transparent mt-1 transition"></span>
+        </button>
+
+        <button onclick="switchMenu('chat')" id="nav-chat" class="flex flex-col items-center group">
+          <div id="icon-chat" class="relative w-10 sm:w-11 h-9 rounded-xl nav-active-box flex items-center justify-center text-white transition">
+            <i data-lucide="users" class="w-4 h-4"></i>
+          </div>
+          <span id="label-chat" class="text-[10px] sm:text-[11px] mt-1 font-bold text-indigo-500">Kelas</span>
+          <span id="bar-chat" class="h-0.5 w-7 rounded-full bg-indigo-500 mt-1 transition"></span>
+        </button>
+
+        <button onclick="switchMenu('dm')" id="nav-dm" class="flex flex-col items-center group relative">
+          <div id="icon-dm" class="relative w-10 sm:w-11 h-9 rounded-xl nav-idle-box flex items-center justify-center transition">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            <span id="dmBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-indigo-600 text-[10px] font-bold text-white flex items-center justify-center shadow ring-2 ring-[var(--bg-card)]">0</span>
+          </div>
+          <span id="label-dm" class="text-[10px] sm:text-[11px] mt-1 font-medium text-[var(--text-muted)]">DM</span>
+          <span id="bar-dm" class="h-0.5 w-7 rounded-full bg-transparent mt-1 transition"></span>
+        </button>
+
+        <button onclick="switchMenu('notif')" id="nav-notif" class="flex flex-col items-center group relative">
+          <div id="icon-notif" class="relative w-10 sm:w-11 h-9 rounded-xl nav-idle-box flex items-center justify-center transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-[10px] font-bold text-white flex items-center justify-center shadow ring-2 ring-[var(--bg-card)]">0</span>
+          </div>
+          <span id="label-notif" class="text-[10px] sm:text-[11px] mt-1 font-medium text-[var(--text-muted)]">Notif</span>
+          <span id="bar-notif" class="h-0.5 w-7 rounded-full bg-transparent mt-1 transition"></span>
+        </button>
+
+        <button onclick="switchMenu('settings')" id="nav-settings" class="flex flex-col items-center group">
+          <div id="icon-settings" class="relative w-10 sm:w-11 h-9 rounded-xl nav-idle-box flex items-center justify-center transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </div>
+          <span id="label-settings" class="text-[10px] sm:text-[11px] mt-1 font-medium text-[var(--text-muted)]">Atur</span>
+          <span id="bar-settings" class="h-0.5 w-7 rounded-full bg-transparent mt-1 transition"></span>
+        </button>
+
+        <button onclick="switchMenu('account')" id="nav-account" class="flex flex-col items-center group">
+          <div class="w-10 sm:w-11 h-9 rounded-xl flex items-center justify-center">
+            <span id="currentUserAvatar" class="w-8 h-8 rounded-full bg-indigo-600 flex items-center justify-center text-xs font-bold text-white shadow-sm">A</span>
+          </div>
+          <span id="currentUserName" class="text-[10px] sm:text-[11px] mt-1 font-semibold max-w-[48px] truncate">Akun</span>
+          <span id="bar-account" class="h-0.5 w-7 rounded-full bg-transparent mt-1 transition"></span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- ==================== VIEW 1: BERANDA (SOCIAL FEED + UPLOAD FOTO) ==================== -->
+    <section id="feedView" class="hidden flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3.5">
+      <div class="theme-card rounded-2xl p-3.5">
+        <form id="postForm" class="space-y-2.5">
+          <textarea id="postInput" rows="2" maxlength="600" placeholder="Bagikan info, foto, atau status ke teman kelas..."
+            class="theme-input w-full rounded-xl p-3 text-sm placeholder-slate-400 focus:outline-none resize-none"></textarea>
+
+          <!-- Preview Foto Postingan Sebelum Diunggah -->
+          <div id="postImagePreviewBox" class="hidden relative inline-block">
+            <img id="postImagePreview" src="" alt="Preview" class="max-h-40 rounded-xl border border-[var(--border-main)] object-cover" />
+            <button type="button" onclick="clearPostImage()"
+              class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shadow">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+
+          <div class="flex justify-between items-center gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 text-xs font-medium text-indigo-500 hover:bg-indigo-500/10 px-3 py-1.5 rounded-xl transition">
+              <i data-lucide="image" class="w-4 h-4"></i>
+              <span>Tambah Foto</span>
+              <input type="file" id="postImageInput" accept="image/*" class="hidden" onchange="handlePostImageSelect(this)" />
+            </label>
+
+            <button type="submit" id="postSubmitBtn"
+              class="nav-active-box text-xs font-semibold px-4 py-2 rounded-xl text-white flex items-center gap-1.5">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i> Posting
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div id="postsContainer" class="space-y-3 pb-6">
+        <p class="text-center text-xs text-[var(--text-muted)] py-8">Memuat beranda kelas...</p>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: KELAS (REAL-TIME CHAT, ONLINE COUNT & KIRIM FOTO) ==================== -->
+    <section id="chatView" class="flex-1 min-h-0 flex flex-col p-3 gap-2.5 overflow-hidden">
+      
+      <!-- Bar Channel Aktif + Badge Teman Online + Typing Indicator -->
+      <div class="theme-card rounded-2xl px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h2 id="activeRoomTitle" class="text-xs sm:text-sm font-bold truncate leading-tight">Obrolan Satu Kelas</h2>
+              <span id="onlineCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">
+                1 Online
+              </span>
+            </div>
+            <p id="typingIndicator" class="hidden text-[11px] text-indigo-500 font-medium truncate animate-pulse"></p>
+          </div>
+        </div>
+
+        <select id="mobileRoomSelect" onchange="handleMobileRoomChange(this.value)"
+          class="theme-input font-medium text-xs rounded-xl px-2.5 py-1.5 max-w-[165px] truncate focus:outline-none">
+          <option value="global"># Obrolan Satu Kelas</option>
+        </select>
+      </div>
+
+      <!-- Kotak Kontainer Area Pesan -->
+      <div class="flex-1 min-h-0 theme-card rounded-2xl flex flex-col overflow-hidden relative">
+        <div id="messagesContainer" class="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 flex flex-col"></div>
+
+        <!-- Preview Reply -->
+        <div id="replyPreview" class="hidden px-3.5 py-2 bg-indigo-500/10 border-t border-indigo-500/20 flex items-center justify-between text-xs shrink-0">
+          <div class="truncate min-w-0">
+            <span class="text-indigo-500 font-bold">Membalas <span id="replyToUser"></span>:</span>
+            <span id="replyToText" class="text-[var(--text-muted)] ml-1"></span>
+          </div>
+          <button onclick="cancelReply()" class="text-[var(--text-muted)] hover:text-rose-500 ml-2 shrink-0">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Preview Foto Chat Sebelum Dikirim -->
+        <div id="chatImagePreviewBox" class="hidden px-3.5 py-2.5 bg-indigo-500/10 border-t border-indigo-500/20 flex items-center justify-between shrink-0">
+          <div class="flex items-center gap-2.5">
+            <img id="chatImagePreview" src="" alt="Preview Foto" class="w-12 h-12 rounded-xl object-cover border border-indigo-500/30" />
+            <div class="text-xs">
+              <p class="font-bold text-indigo-500">Foto siap dikirim</p>
+              <p class="text-[11px] text-[var(--text-muted)]">Tambahkan keterangan atau langsung kirim</p>
+            </div>
+          </div>
+          <button type="button" onclick="clearChatImage()" class="text-[var(--text-muted)] hover:text-rose-500 p-1">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Input Pesan Bawah -->
+      <form id="chatForm" class="flex items-center gap-2 shrink-0">
+        <div class="flex-1 min-w-0 theme-card rounded-2xl px-3.5 py-2 flex items-center gap-2.5 focus-within:border-indigo-500 transition">
+          <input type="file" id="chatImageInput" accept="image/*" class="hidden" onchange="handleChatImageSelect(this)" />
+          
+          <button type="button" onclick="document.getElementById('chatImageInput').click()" title="Kirim Foto dari Galeri / Kamera"
+            class="text-[var(--text-muted)] hover:text-indigo-500 transition shrink-0">
+            <i data-lucide="image" class="w-5 h-5"></i>
+          </button>
+
+          <input type="text" id="chatInput" maxlength="400" autocomplete="off" placeholder="Ketik pesan atau kirim foto..."
+            class="flex-1 min-w-0 bg-transparent text-sm placeholder-slate-400 focus:outline-none" />
+        </div>
+
+        <button type="submit" id="chatSubmitBtn"
+          class="w-11 h-11 rounded-2xl nav-active-box hover:opacity-95 text-white flex items-center justify-center shrink-0 transition">
+          <i data-lucide="send" class="w-4 h-4"></i>
+        </button>
+      </form>
+    </section>
+
+    <!-- ==================== VIEW 3: DM INBOX / NOTIF / PENGATURAN / AKUN ==================== -->
+    <section id="extraView" class="hidden flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3">
+      <div id="extraContent" class="theme-card rounded-2xl p-4 sm:p-5 text-sm space-y-3"></div>
+    </section>
+
+    <div id="onlineUsersList" class="hidden"></div>
+  </div>
+
+  <script>
+    if (localStorage.getItem("otw_theme") === "dark") {
+      document.documentElement.classList.add("dark");
+    }
+
+    window.openLightbox = (src) => {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("imageLightbox").classList.remove("hidden");
+    };
+    window.closeLightbox = () => {
+      document.getElementById("imageLightbox").classList.add("hidden");
+      document.getElementById("lightboxImg").src = "";
+    };
+
+    window.toggleThemeMode = (mode) => {
+      if (mode === "dark") {
+        document.documentElement.classList.add("dark");
+        localStorage.setItem("otw_theme", "dark");
+      } else {
+        document.documentElement.classList.remove("dark");
+        localStorage.setItem("otw_theme", "light");
+      }
+      if (window.currentActiveMenu === "settings") {
+        window.switchMenu("settings");
+      }
+    };
+
+    window.currentActiveMenu = "chat";
+
+    window.switchMenu = (menu) => {
+      window.currentActiveMenu = menu;
+      const views = ["feedView", "chatView", "extraView"];
+      views.forEach(v => document.getElementById(v).classList.add("hidden"));
+
+      ["feed", "chat", "dm", "notif", "settings", "account"].forEach(m => {
+        const icon = document.getElementById("icon-" + m);
+        const label = document.getElementById("label-" + m);
+        const bar = document.getElementById("bar-" + m);
+        if (icon) icon.className = "relative w-10 sm:w-11 h-9 rounded-xl nav-idle-box flex items-center justify-center transition";
+        if (label) label.className = "text-[10px] sm:text-[11px] mt-1 font-medium text-[var(--text-muted)]";
+        if (bar) bar.className = "h-0.5 w-7 rounded-full bg-transparent mt-1 transition";
+      });
+
+      const activeIcon = document.getElementById("icon-" + menu);
+      const activeLabel = document.getElementById("label-" + menu);
+      const activeBar = document.getElementById("bar-" + menu);
+      if (activeIcon) activeIcon.className = "relative w-10 sm:w-11 h-9 rounded-xl nav-active-box flex items-center justify-center text-white transition";
+      if (activeLabel) activeLabel.className = "text-[10px] sm:text-[11px] mt-1 font-bold text-indigo-500";
+      if (activeBar) activeBar.className = "h-0.5 w-7 rounded-full bg-indigo-500 mt-1 transition";
+
+      if (menu === "feed") {
+        document.getElementById("feedView").classList.remove("hidden");
+      } else if (menu === "chat") {
+        document.getElementById("chatView").classList.remove("hidden");
+      } else {
+        document.getElementById("extraView").classList.remove("hidden");
+        const box = document.getElementById("extraContent");
+
+        if (menu === "dm") {
+          if (window.markDmRead) window.markDmRead();
+          const dmList = window.dmNotifications || [];
+          const friends = window.classUsersList || [];
+
+          const inboxHtml = dmList.length
+            ? dmList.map(d => `
+                <button onclick="startPrivateChat('${d.senderId}', '${d.senderName.replace(/'/g, "")}')"
+                  class="w-full text-left p-3 rounded-xl theme-input hover:border-indigo-500 transition flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="text-xs font-bold text-indigo-500 truncate">${d.senderName}</div>
+                    <div class="text-xs truncate mt-0.5">${d.text}</div>
+                  </div>
+                  <span class="text-[10px] text-[var(--text-muted)] shrink-0">${d.time} • Balas →</span>
+                </button>
+              `).join("")
+            : `<p class="text-xs text-[var(--text-muted)] py-3 text-center">Belum ada pesan DM baru masuk.</p>`;
+
+          const friendsHtml = friends.length
+            ? friends.map(f => `
+                <button onclick="startPrivateChat('${f.id}', '${f.name.replace(/'/g, "")}')"
+                  class="flex items-center gap-2 p-2.5 rounded-xl theme-input hover:border-indigo-500 transition text-left">
+                  <div class="relative shrink-0">
+                    <span class="w-7 h-7 rounded-full ${f.color || "bg-indigo-600"} text-white text-xs font-bold flex items-center justify-center">
+                      ${f.name.charAt(0).toUpperCase()}
+                    </span>
+                    <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ${f.isOnline ? "bg-emerald-500" : "bg-slate-400"} ring-2 ring-[var(--bg-card)]"></span>
+                  </div>
+                  <span class="text-xs font-semibold truncate flex-1">${f.name}</span>
+                  <span class="text-[10px] text-indigo-500 font-semibold">Chat</span>
+                </button>
+              `).join("")
+            : `<p class="text-xs text-[var(--text-muted)] col-span-2 text-center py-2">Belum ada teman lain yang bergabung.</p>`;
+
+          box.innerHTML = `
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-indigo-500">Pesan Pribadi (DM)</h3>
+              ${dmList.length ? `<button onclick="clearDmNotifications()" class="text-[11px] text-rose-500 hover:underline">Bersihkan</button>` : ""}
+            </div>
+            <div class="space-y-2">${inboxHtml}</div>
+
+            <div class="pt-3 border-t border-[var(--border-main)]">
+              <h4 class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2">Mulai DM dengan Teman Kelas</h4>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${friendsHtml}</div>
+            </div>
+          `;
+        } else if (menu === "notif") {
+          if (window.markNotificationsRead) window.markNotificationsRead();
+          const list = window.appNotifications || [];
+          const itemsHtml = list.length
+            ? list.map(n => `
+                <button onclick="switchMenu('feed')"
+                  class="w-full text-left p-3 rounded-xl theme-input hover:border-indigo-500 transition text-xs flex items-start justify-between gap-2">
+                  <span>${n.text}</span>
+                  <span class="text-[10px] text-[var(--text-muted)] shrink-0">${n.time}</span>
+                </button>
+              `).join("")
+            : `<p class="text-xs text-[var(--text-muted)] py-6 text-center">Belum ada notifikasi aktivitas (Like / Komentar).</p>`;
+
+          box.innerHTML = `
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-base text-indigo-500">Notifikasi Aktivitas</h3>
+              ${list.length ? `<button onclick="clearNotifications()" class="text-[11px] text-rose-500 hover:underline">Bersihkan</button>` : ""}
+            </div>
+            <div class="space-y-2">${itemsHtml}</div>
+          `;
+        } else if (menu === "settings") {
+          const isDark = document.documentElement.classList.contains("dark");
+          box.innerHTML = `
+            <h3 class="font-bold text-base text-indigo-500">Pengaturan Tampilan</h3>
+            <p class="text-xs text-[var(--text-muted)]">Pilih mode warna layar yang paling nyaman saat membaca obrolan:</p>
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+              <button onclick="toggleThemeMode('light')"
+                class="p-3 rounded-2xl border text-left transition ${!isDark ? "border-indigo-500 bg-indigo-500/10 font-bold" : "border-[var(--border-main)] opacity-75"}">
+                <div class="text-sm">☀️ Clean Light</div>
+                <div class="text-[11px] text-[var(--text-muted)] font-normal mt-0.5"></div>
+              </button>
+              <button onclick="toggleThemeMode('dark')"
+                class="p-3 rounded-2xl border text-left transition ${isDark ? "border-indigo-500 bg-indigo-500/15 font-bold" : "border-[var(--border-main)] opacity-75"}">
+                <div class="text-sm">🌙 Soft Purple</div>
+                <div class="text-[11px] text-[var(--text-muted)] font-normal mt-0.5"></div>
+              </button>
+            </div>
+            <div class="pt-3 border-t border-[var(--border-main)] text-xs text-[var(--text-muted)]">
+              Status Server: <span class="text-emerald-500 font-semibold">Terhubung (Firebase Real-time)</span>
+            </div>
+          `;
+        } else if (menu === "account") {
+          const u = JSON.parse(localStorage.getItem("classhub_user") || "{}");
+          box.innerHTML = `
+            <h3 class="font-bold text-base text-indigo-500">Profil Pengguna</h3>
+            <p class="text-xs">Nama Tampilan: <b>${u.name || "Guest"}</b></p>
+            <button onclick="logoutUser()" class="mt-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl">
+              Ganti Nama / Keluar
+            </button>
+          `;
+        }
+      }
+    };
+  </script>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
