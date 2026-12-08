@@ -89,7 +89,7 @@
           </div>
         </div>
         <div>
-          <h1 class="text-xl font-extrabold tracking-tight">OTW 🏃‍➡️</h1>
+          <h1 class="text-xl font-extrabold tracking-tight">OTW 🏃</h1>
           <p class="text-xs text-[var(--text-muted)]">Obrolan Tanpa Waktu</p>
         </div>
       </div>
@@ -146,7 +146,7 @@
           </div>
 
           <div>
-            <h1 class="text-xl font-extrabold tracking-tight leading-none">OTW 🏃‍➡️</h1>
+            <h1 class="text-xl font-extrabold tracking-tight leading-none">OTW 🏃</h1>
             <p class="text-[11px] text-[var(--text-muted)] font-medium mt-1">Obrolan Tanpa Waktu</p>
           </div>
         </div>
@@ -392,6 +392,7 @@
           if (window.markDmRead) window.markDmRead();
           const dmList = window.dmNotifications || [];
           const friends = window.classUsersList || [];
+          const isAdmin = typeof window.isUserAdmin === "function" && window.isUserAdmin();
 
           const inboxHtml = dmList.length
             ? dmList.map(d => `
@@ -408,17 +409,25 @@
 
           const friendsHtml = friends.length
             ? friends.map(f => `
-                <button onclick="startPrivateChat('${f.id}', '${f.name.replace(/'/g, "")}')"
-                  class="flex items-center gap-2 p-2.5 rounded-xl theme-input hover:border-indigo-500 transition text-left">
-                  <div class="relative shrink-0">
-                    <span class="w-7 h-7 rounded-full ${f.color || "bg-indigo-600"} text-white text-xs font-bold flex items-center justify-center">
-                      ${f.name.charAt(0).toUpperCase()}
-                    </span>
-                    <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ${f.isOnline ? "bg-emerald-500" : "bg-slate-400"} ring-2 ring-[var(--bg-card)]"></span>
-                  </div>
-                  <span class="text-xs font-semibold truncate flex-1">${f.name}</span>
-                  <span class="text-[10px] text-indigo-500 font-semibold">Chat</span>
-                </button>
+                <div class="flex items-center gap-2 p-2.5 rounded-xl theme-input hover:border-indigo-500 transition">
+                  <button onclick="startPrivateChat('${f.id}', '${f.name.replace(/'/g, "")}')"
+                    class="flex items-center gap-2 flex-1 min-w-0 text-left">
+                    <div class="relative shrink-0">
+                      <span class="w-7 h-7 rounded-full ${f.color || "bg-indigo-600"} text-white text-xs font-bold flex items-center justify-center">
+                        ${f.name.charAt(0).toUpperCase()}
+                      </span>
+                      <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full ${f.isOnline ? "bg-emerald-500" : "bg-slate-400"} ring-2 ring-[var(--bg-card)]"></span>
+                    </div>
+                    <span class="text-xs font-semibold truncate flex-1">${f.name}</span>
+                    <span class="text-[10px] text-indigo-500 font-semibold shrink-0">Chat</span>
+                  </button>
+                  ${isAdmin ? `
+                    <button onclick="deleteUserAccount('${f.id}', '${f.name.replace(/'/g, "")}')" title="Hapus Akun Pengunjung (Admin)"
+                      class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/15 transition shrink-0">
+                      <i data-lucide="user-x" class="w-3.5 h-3.5"></i>
+                    </button>
+                  ` : ""}
+                </div>
               `).join("")
             : `<p class="text-xs text-[var(--text-muted)] col-span-2 text-center py-2">Belum ada teman lain yang bergabung.</p>`;
 
@@ -430,7 +439,10 @@
             <div class="space-y-2">${inboxHtml}</div>
 
             <div class="pt-3 border-t border-[var(--border-main)]">
-              <h4 class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider mb-2">Mulai DM dengan Teman Kelas</h4>
+              <div class="flex items-center justify-between mb-2">
+                <h4 class="text-xs font-bold text-[var(--text-muted)] uppercase tracking-wider">Teman Kelas (${friends.length})</h4>
+                ${isAdmin ? `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/10 text-rose-500">Mode Admin Aktif</span>` : ""}
+              </div>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${friendsHtml}</div>
             </div>
           `;
@@ -477,15 +489,18 @@
           `;
         } else if (menu === "account") {
           const u = JSON.parse(localStorage.getItem("classhub_user") || "{}");
+          const isAdmin = typeof window.isUserAdmin === "function" && window.isUserAdmin();
           box.innerHTML = `
             <h3 class="font-bold text-base text-indigo-500">Profil Pengguna</h3>
-            <p class="text-xs">Nama Tampilan: <b>${u.name || "Guest"}</b></p>
+            <p class="text-xs">Nama Tampilan: <b>${u.name || "Guest"}</b> ${isAdmin ? `<span class="ml-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-500">Admin</span>` : ""}</p>
             <button onclick="logoutUser()" class="mt-2 bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold px-4 py-2 rounded-xl">
               Ganti Nama / Keluar
             </button>
           `;
         }
       }
+
+      if (window.lucide) lucide.createIcons();
     };
   </script>
 

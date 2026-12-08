@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, collectionGroup, addDoc, onSnapshot, query, orderBy,
+  getFirestore, collection, collectionGroup, addDoc, getDocs, onSnapshot, query, orderBy,
   serverTimestamp, doc, updateDoc, deleteDoc, arrayUnion, arrayRemove, setDoc
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -21,7 +21,7 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 // =========================================================================
-// 2. STATE PENGGUNA, ANTI-SPAM, FOTO, NOTIFIKASI & PRESENCE
+// 2. STATE PENGGUNA, ANTI-SPAM, ADMIN MODERATION, FOTO & PRESENCE
 // =========================================================================
 let currentUser = JSON.parse(localStorage.getItem("classhub_user")) || null;
 let selectedColor = "bg-indigo-600";
@@ -38,12 +38,29 @@ let lastChatText = "";
 let lastPostTime = 0;
 let lastPostText = "";
 
-// Daftar Nama Admin (Bisa menghapus semua pesan/postingan spam)
+// Daftar Nama & PIN Khusus Admin (Ganti ADMIN_PIN jika perlu)
 const ADMIN_NAMES = ["al", "vakrin", "al vakrin"];
+const ADMIN_PIN = "2026";
+
 function isUserAdmin() {
   if (!currentUser?.name) return false;
   return ADMIN_NAMES.includes(currentUser.name.trim().toLowerCase());
 }
+window.isUserAdmin = isUserAdmin;
+
+window.deleteUserAccount = async (targetUserId, targetUserName) => {
+  if (!isUserAdmin()) return;
+  if (!confirm(`Hapus akun "${targetUserName}" dari kelas dan keluarkan dari obrolan?`)) return;
+
+  try {
+    await deleteDoc(doc(db, "users", targetUserId));
+    if (window.currentActiveMenu === "dm") {
+      setTimeout(() => window.switchMenu("dm"), 200);
+    }
+  } catch (err) {
+    alert("Gagal menghapus akun pengguna.");
+  }
+};
 
 let pendingChatImage = null;
 let pendingPostImage = null;
@@ -436,6 +453,17 @@ window.addComment = async (e, postId) => {
 // =========================================================================
 function listenToUsers() {
   onSnapshot(collection(db, "users"), (snapshot) => {
+    // Auto-logout jika akun user saat ini telah dihapus oleh Admin
+    if (!snapshot.metadata.hasPendingWrites && snapshot.size > 0) {
+      const stillExists = snapshot.docs.some(d => d.id === currentUser.id);
+      if (!stillExists && !isUserAdmin()) {
+        alert("Akun kamu telah dihapus oleh Admin kelas.");
+        localStorage.removeItem("classhub_user");
+        location.reload();
+        return;
+      }
+    }
+
     const dropdown = document.getElementById("mobileRoomSelect");
     const onlineBadge = document.getElementById("onlineCountBadge");
     const currentVal = dropdown ? dropdown.value : "global";
@@ -469,6 +497,10 @@ function listenToUsers() {
 
     if (dropdown && [...dropdown.options].some(o => o.value === currentVal)) {
       dropdown.value = currentVal;
+    }
+
+    if (window.currentActiveMenu === "dm" && typeof window.switchMenu === "function") {
+      window.switchMenu("dm");
     }
   });
 }
@@ -674,7 +706,7 @@ function formatTextWithLinks(str, isLightText = false) {
 }
 
 // =========================================================================
-// 8. EVENT LISTENERS (DENGAN VALIDASI ANTI-SPAM) & INISIALISASI
+// 8. EVENT LISTENERS (VALIDASI NAMA UNIK + PIN ADMIN + ANTI-SPAM)
 // =========================================================================
 document.querySelectorAll(".color-btn").forEach(btn => {
   btn.addEventListener("click", () => {
@@ -686,18 +718,69 @@ document.querySelectorAll(".color-btn").forEach(btn => {
 
 document.getElementById("loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const name = document.getElementById("usernameInput").value.trim();
+  const inputEl = document.getElementById("usernameInput");
+  const submitBtn = e.target.querySelector("button[type='submit']");
+  const name = inputEl.value.trim();
   if (!name) return;
 
-  currentUser = {
-    id: "user_" + name.toLowerCase().replace(/[^a-z0-9]/g, "") + "_" + Math.floor(100 + Math.random() * 900),
-    name: name,
-    color: selectedColor
-  };
+  const normalizedInput = name.toLowerCase();
+  const isAdminAttempt = ADMIN_NAMES.includes(normalizedInput);
 
-  localStorage.setItem("classhub_user", JSON.stringify(currentUser));
-  document.getElementById("loginModal").classList.add("hidden");
-  initApp();
+  submitBtn.disabled = true;
+  const originalBtnText = submitBtn.textContent;
+  submitBtn.textContent = "Memeriksa nama...";
+
+  try {
+    const usersSnap = await getDocs(collection(db, "users"));
+    const existingDoc = usersSnap.docs.find(
+      (d) => (d.data().name || "").trim().toLowerCase() === normalizedInput
+    );
+
+    if (isAdminAttempt) {
+      const enteredPin = prompt(`Nama "${name}" dilindungi sebagai Admin. Masukkan PIN Admin:`);
+      if (enteredPin !== ADMIN_PIN) {
+        alert("PIN Admin salah! Gunakan nama lain jika bukan Admin.");
+        inputEl.focus();
+        return;
+      }
+
+      if (existingDoc) {
+        const existingData = existingDoc.data();
+        currentUser = {
+          id: existingDoc.id,
+          name: existingData.name,
+          color: selectedColor
+        };
+      } else {
+        currentUser = {
+          id: "user_" + normalizedInput.replace(/[^a-z0-9]/g, "") + "_" + Math.floor(100 + Math.random() * 900),
+          name: name,
+          color: selectedColor
+        };
+      }
+    } else {
+      if (existingDoc) {
+        alert(`Nama "${name}" sudah terdaftar! Silakan gunakan nama atau kombinasi NIM lain.`);
+        inputEl.focus();
+        return;
+      }
+
+      currentUser = {
+        id: "user_" + normalizedInput.replace(/[^a-z0-9]/g, "") + "_" + Math.floor(100 + Math.random() * 900),
+        name: name,
+        color: selectedColor
+      };
+    }
+
+    localStorage.setItem("classhub_user", JSON.stringify(currentUser));
+    document.getElementById("loginModal").classList.add("hidden");
+    initApp();
+  } catch (err) {
+    alert("Gagal memeriksa ketersediaan nama. Periksa koneksi internet dan coba lagi.");
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalBtnText;
+  }
 });
 
 window.logoutUser = async () => {
